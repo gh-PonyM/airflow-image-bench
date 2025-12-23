@@ -80,9 +80,9 @@ x-airflow-common:
   user: "${AIRFLOW_UID:-50000}:0"
 
 services:
-  dev1:
+  dev1: &dev
     <<: *airflow-common
-    image: airflow-testing
+    image: airflow-testing:dev1
     build:
       context: .
       dockerfile: Dockerfile1
@@ -101,3 +101,9 @@ services:
             - .venv/
         - action: rebuild
           path: ./pyproject.toml
+  dev2:
+    <<: *dev
+    image: airflow-testing:dev2
+    build:
+      context: .
+      dockerfile: Dockerfile2

@@ -1,0 +1,18 @@
+FROM apache/airflow:2.10.5-python3.12
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+RUN rm /home/airflow/.local/bin/uv
+USER root
+RUN mkdir /app && chown -R airflow:root /app
+ENV UV_LINK_MODE=copy
+
+USER airflow
+WORKDIR /app
+
+RUN --mount=type=cache,target=/tmp/.cache/uv,uid=50000,gid=0 \
+  --mount=type=bind,source=uv.lock,target=uv.lock \
+  --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --active --locked --no-install-project
+
+COPY --chown=airflow . /app
+RUN --mount=type=cache,target=/tmp/.cache/uv,uid=50000,gid=0 \
+    uv sync --active --locked

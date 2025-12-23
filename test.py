@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import json
 import os
 import shutil
@@ -72,7 +73,7 @@ def get_dev_services() -> dict[str, str]:
 def reset_caches(service):
     print("Deleting image and prune caches")
     img = get_dev_services()[service]
-    subprocess.check_call(["docker", "image", "rm", img])
+    subprocess.call(["docker", "image", "rm", img])
     subprocess.check_call(["docker", "system", "prune", "-f"])
 
 
@@ -142,9 +143,26 @@ Image Size: {size_human} ({size_bytes:,} bytes)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Build and test Docker Compose services")
+    parser.add_argument(
+        "service",
+        nargs="?",
+        help="Specific service to process (must start with 'dev'). If not provided, all dev services will be processed.",
+    )
+    args = parser.parse_args()
+
     cleanup()
     Path(".env").write_text(f"AIRFLOW_UID={os.getuid()}")
     dev_services = get_dev_services()
+
+    # Filter services based on argument
+    if args.service:
+        if args.service not in dev_services:
+            print(f"Error: Service '{args.service}' not found in docker-compose config.")
+            print(f"Available dev services: {', '.join(dev_services.keys())}")
+            sys.exit(1)
+        dev_services = {args.service: dev_services[args.service]}
+
     for service, image in dev_services.items():
         print(f"Processing service: {service} (image: {image})")
         reset_caches(service)
