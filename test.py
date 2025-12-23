@@ -70,10 +70,10 @@ def get_dev_services() -> dict[str, str]:
     return {name: image for name, image in config.items() if name.startswith("dev")}
 
 
-def reset_caches(service):
-    print("Deleting image and prune caches")
-    img = get_dev_services()[service]
-    subprocess.call(["docker", "image", "rm", img])
+def reset_caches(services: dict[str, str]):
+    print("Deleting images and prune caches")
+    for img in services.values():
+        subprocess.call(["docker", "image", "rm", img])
     subprocess.check_call(["docker", "system", "prune", "-f"])
 
 
@@ -154,7 +154,8 @@ if __name__ == "__main__":
     cleanup()
     Path(".env").write_text(f"AIRFLOW_UID={os.getuid()}")
     dev_services = get_dev_services()
-
+    # must delete all image to free attachment to shared cache layers
+    reset_caches(dev_services)
     # Filter services based on argument
     if args.service:
         if args.service not in dev_services:
@@ -162,10 +163,9 @@ if __name__ == "__main__":
             print(f"Available dev services: {', '.join(dev_services.keys())}")
             sys.exit(1)
         dev_services = {args.service: dev_services[args.service]}
-
     for service, image in dev_services.items():
         print(f"Processing service: {service} (image: {image})")
-        reset_caches(service)
+
         build(service, build_type="initial")
         print(f"Testing cache performance for {service}...")
         with temp_file_in_airflowlib():
