@@ -81,13 +81,14 @@ total
 drwxrwxr-x default 1000 .
 drwxr-xr-x root root ..
 -rw-rw-r-- default 1000 .dockerignore
+-rw-rw-r-- default 1000 .env
 drwxrwxr-x default 1000 .git
 -rw-rw-r-- default 1000 .gitignore
 drwxrwxr-x default 1000 .idea
 drwxrwxr-x default root .pytest_cache
 drwxrwxr-x default root .ruff_cache
 drwxr-xr-x root root .venv
--rw-rw-r-- default 1000 Dockerfile.development1
+-rw-rw-r-- default 1000 Dockerfile1
 drwxrwxr-x default 1000 airflowlib
 -rw-rw-r-- default 1000 analyze.sh
 -rw-rw-r-- default 1000 docker-compose.yaml
