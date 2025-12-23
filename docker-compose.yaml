@@ -80,15 +80,24 @@ x-airflow-common:
   user: "${AIRFLOW_UID:-50000}:0"
 
 services:
-
-  dev:
+  dev1:
     <<: *airflow-common
     image: airflow-testing
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile1
     environment:
       <<: *airflow-common-env
       CONNECTION_CHECK_MAX_COUNT: "0"
     volumes:
       - .:/app
+      - /app/.venv
+    develop:
+      watch:
+        - action: sync
+          path: .
+          target: /app
+          ignore:
+            - .venv/
+        - action: rebuild
+          path: ./pyproject.toml
