@@ -61,6 +61,24 @@ def test_service(service):
     Path(f"logs/{service}/host_info").write_text(host_info())
 
 
+@lru_cache(maxsize=1)
+def get_dev_services() -> dict[str, str]:
+    """Get all services from docker-compose that start with 'dev'
+
+    Returns:
+        dict[str, str]: Dictionary mapping service names to their image names
+    """
+    config = get_compose_config()
+    return {name: image for name, image in config.items() if name.startswith("dev")}
+
+
+def reset_caches(service):
+    print("Deleting image and prune caches")
+    img = get_dev_services()[service]
+    subprocess.check_call(["docker", "image", "rm", img])
+    subprocess.check_call(["docker", "system", "prune", "-f"])
+
+
 def build(service):
     """Build service and measure build time and final image size"""
     start_time = time.time()
@@ -101,21 +119,12 @@ Image Size: {size_human} ({size_bytes:,} bytes)
     print(f"  Build time: {build_time:.2f}s, Image size: {size_human}")
 
 
-def get_dev_services() -> dict[str, str]:
-    """Get all services from docker-compose that start with 'dev'
-
-    Returns:
-        dict[str, str]: Dictionary mapping service names to their image names
-    """
-    config = get_compose_config()
-    return {name: image for name, image in config.items() if name.startswith("dev")}
-
-
 if __name__ == "__main__":
     cleanup()
     Path(".env").write_text(f"AIRFLOW_UID={os.getuid()}")
     dev_services = get_dev_services()
     for service, image in dev_services.items():
         print(f"Processing service: {service} (image: {image})")
+        reset_caches(service)
         build(service)
         test_service(service)
