@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -29,9 +30,7 @@ def get_info(service):
     Path(f"logs/{service}").mkdir(parents=True, exist_ok=True)
 
     result = subprocess.run(
-        ["docker", "compose", "run", "--rm", service, "bash", "/app/analyze.sh"],
-        text=True,
-        capture_output=True
+        ["docker", "compose", "run", "--rm", service, "bash", "/app/analyze.sh"], text=True, capture_output=True
     )
     is_error = result.returncode != 0
     if is_error:
@@ -55,9 +54,7 @@ def host_info():
 
 def test_service(service):
     get_info(service)
-    subprocess.run(
-        ["docker", "compose", "run", "--rm", service, "bash", "-c", "ruff check --diff || true && pytest"]
-    )
+    subprocess.run(["docker", "compose", "run", "--rm", service, "bash", "-c", "ruff check --diff || true && pytest"])
     Path(f"logs/{service}/host_info").write_text(host_info())
 
 
@@ -79,8 +76,25 @@ def reset_caches(service):
     subprocess.check_call(["docker", "system", "prune", "-f"])
 
 
-def build(service):
-    """Build service and measure build time and final image size"""
+@contextmanager
+def temp_file_in_airflowlib():
+    """Context manager to create and cleanup a temporary file in airflowlib"""
+    temp_file = Path("airflowlib/cache_test.py")
+    try:
+        temp_file.write_text("# Temporary file to test Docker build caching\n")
+        yield temp_file
+    finally:
+        if temp_file.exists():
+            temp_file.unlink()
+
+
+def build(service, build_type="initial"):
+    """Build service and measure build time and final image size
+
+    Args:
+        service: Service name to build
+        build_type: Type of build ('initial' or 'cached')
+    """
     start_time = time.time()
     subprocess.check_call(["docker", "compose", "build", service])
     build_time = time.time() - start_time
@@ -110,13 +124,21 @@ def build(service):
 
     # Log build metrics
     Path(f"logs/{service}").mkdir(parents=True, exist_ok=True)
-    build_info = f"""Build Metrics for {service}
+
+    build_info = f"""
 Build Time: {build_time:.2f} seconds
-Image Name: {image_name}
 Image Size: {size_human} ({size_bytes:,} bytes)
 """
-    Path(f"logs/{service}/build_metrics").write_text(build_info)
-    print(f"  Build time: {build_time:.2f}s, Image size: {size_human}")
+
+    if build_type == "initial":
+        title = f"Build Metrics for {service}"
+        Path(f"logs/{service}/build_metrics").write_text(title + build_info)
+    else:
+        with open(f"logs/{service}/build_metrics", "a") as f:
+            title = f"Cached Build Metrics for {service} (with source code changed)"
+            f.write(title + build_info)
+
+    print(f"  {build_type.capitalize()} build time: {build_time:.2f}s, Image size: {size_human}")
 
 
 if __name__ == "__main__":
@@ -126,5 +148,9 @@ if __name__ == "__main__":
     for service, image in dev_services.items():
         print(f"Processing service: {service} (image: {image})")
         reset_caches(service)
-        build(service)
+        build(service, build_type="initial")
+        print(f"Testing cache performance for {service}...")
+        with temp_file_in_airflowlib():
+            build(service, build_type="cached")
+
         test_service(service)

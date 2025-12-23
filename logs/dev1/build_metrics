@@ -1,4 +1,6 @@
 Build Metrics for dev1
-Build Time: 24.17 seconds
-Image Name: airflow-testing
-Image Size: 2.31 GB (2,475,180,613 bytes)
+Build Time: 25.73 seconds
+Image Size: 2.31 GB (2,475,185,064 bytes)
+Cached Build Metrics for dev1 (with source code changed)
+Build Time: 0.71 seconds
+Image Size: 2.31 GB (2,475,190,014 bytes)

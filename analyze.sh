@@ -20,5 +20,3 @@ echo "# show owner of uv cache dir"
 lsd $UV_CACHE_DIR
 echo "# List files in /app"
 lsd /app
-echo "# uv --active pip freeze"
-uv pip freeze

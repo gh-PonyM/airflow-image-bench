@@ -98,4 +98,3 @@ drwxrwxr-x default 1000 logs
 -rw-rw-r-- default 1000 test.py
 drwxrwxr-x default root tests
 -rw-rw-r-- default 1000 uv.lock
-# uv --active pip freeze
