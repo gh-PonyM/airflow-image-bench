@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-AIRFLOW_UID=$(id -u) docker compose run --rm dev1 bash
+AIRFLOW_UID=$(id -u) docker compose run --rm dev2 bash
